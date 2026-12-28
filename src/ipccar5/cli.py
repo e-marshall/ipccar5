@@ -10,6 +10,34 @@ from ipccar5.service import run_glaciers, run_icesheets
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+REMOVED_IN_0_2_0 = (
+    "{opt} was removed in ipccar5 0.2.0. ipccar5 now writes global (GMSL) "
+    "projections only, and grd-fingerprint localizes them. Remove {opt} from "
+    "your command. To keep the old behaviour, use ipccar5 0.1.3 "
+    "(ghcr.io/fact-sealevel/ipccar5:0.1.3). See CHANGELOG.md."
+)
+
+
+def _reject_removed(ctx, param, value):
+    if value is not None:
+        raise click.UsageError(REMOVED_IN_0_2_0.format(opt=param.opts[0]), ctx=ctx)
+
+
+def removed_options(*names):
+    """Accept options removed in 0.2.0 only to explain why they're gone."""
+
+    def decorator(f):
+        for name in reversed(names):
+            f = click.option(
+                name, hidden=True, expose_value=False, callback=_reject_removed
+            )(f)
+        return f
+
+    return decorator
+
+
+REMOVED_LOCALIZATION = ("--location-file", "--fingerprint-dir", "--chunksize")
+
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 def main():
@@ -17,6 +45,7 @@ def main():
 
 
 @main.command()
+@removed_options(*REMOVED_LOCALIZATION, "--local-output-file")
 @click.option(
     "--scenario",
     type=str,
@@ -184,6 +213,13 @@ def glaciers(
 
 
 @main.command()
+@removed_options(
+    *REMOVED_LOCALIZATION,
+    "--local-gis-output-file",
+    "--local-ais-output-file",
+    "--local-wais-output-file",
+    "--local-eais-output-file",
+)
 @click.option(
     "--scenario",
     type=str,
