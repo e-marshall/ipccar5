@@ -49,11 +49,12 @@ def write_inputs(path):
     rng = np.random.default_rng(0)
     trend = np.clip(CLIMATE_YEARS - 1850, 0, None) / 250 * 2.6
     temp = trend[:, None] + rng.normal(0.0, 0.25, (len(CLIMATE_YEARS), NSAMPS))
+    xr.Dataset(coords={"year": CLIMATE_YEARS}).to_netcdf(path / "climate.nc")
     xr.Dataset(
-        {"surface_temperature": (("year", "sample"), temp.astype("float32"))},
-        coords={"year": CLIMATE_YEARS, "sample": np.arange(NSAMPS)},
+        {"surface_temperature": (("years", "samples"), temp.astype("float32"))},
+        coords={"years": CLIMATE_YEARS, "samples": np.arange(NSAMPS)},
         attrs={"Scenario": SCENARIO},
-    ).to_netcdf(path / "climate.nc")
+    ).to_netcdf(path / "climate.nc", mode="a", group=SCENARIO)
 
     frac_years = np.arange(2000, 2301)
 
@@ -99,9 +100,9 @@ def common_args(inputs):
 
 def run_cli(args):
     result = CliRunner().invoke(main, args)
-    assert result.exit_code == 0, result.output
     if result.exception:
         raise result.exception
+    assert result.exit_code == 0, result.output
 
 
 # output name -> (budget_term, expected source_region values)
