@@ -26,7 +26,9 @@ REMOVED = {
         "--local-eais-output-file",
     ],
 }
-CASES = [(command, option) for command, options in REMOVED.items() for option in options]
+CASES = [
+    (command, option) for command, options in REMOVED.items() for option in options
+]
 
 
 @pytest.mark.parametrize("command, option", CASES)
